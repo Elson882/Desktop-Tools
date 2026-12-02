@@ -1,0 +1,9 @@
+bin/
+dist/
+doc/
+res/*.o
+*.exe
+*.log
+*.ini
+假期数据/
+备忘录.txt
