@@ -31,7 +31,7 @@
 #include <string.h>
 
 #define APP_NAME L"桌面组件套件"
-#define APP_VER  L"1.2.13"
+#define APP_VER  L"1.2.15"
 
 /* ---------------- 颜色 ---------------- */
 #define CLR_BG     RGB(30, 34, 42)
@@ -352,8 +352,9 @@ static const wchar_t* AboutText(void)
         _snwprintf(tail, 1400,
             L"\r\n数据目录：%s\r\n\r\n"
             L"全部窗口在本进程内，单 exe 运行；无后台服务、无遥测、无广告。\r\n"
-            L"唯一联网行为：本地缺少当年节假日数据时，从 GitHub 的 holiday-cn 项目\r\n"
-            L"下载一个 JSON（只发这一个 GET，不携带任何本机信息），其余功能完全离线。\r\n"
+            L"唯一联网行为：本地缺少节假日数据时（当年，以及 10 月之后的下一年），\r\n"
+            L"从 GitHub 的 holiday-cn 项目下载对应的 JSON（只发一个 GET，不携带任何本机信息），\r\n"
+            L"其余功能完全离线。\r\n"
             L"注册表只碰两处：开机自启的 HKCU Run 键；任务栏小窗读取系统浅色/深色主题。\r\n"
             L"窗口位置、尺寸、透明度记在各自的 .ini 里，连同文件夹一起搬走即可。",
             g_root);
@@ -415,10 +416,11 @@ static const wchar_t* HelpText(void)
            L"假期、补班数据怎么来\r\n"
            L"  · 数据源是 GitHub 的 NateScarlet/holiday-cn，按年取：\r\n"
            L"    https://raw.githubusercontent.com/NateScarlet/holiday-cn/master/YYYY.json\r\n"
-           L"  · 启动后后台线程只检查今年和明年。本地 假期数据\\YYYY.json 不存在：每 2 小时试一次；\r\n"
-           L"    已存在但超过 60 天：重新下载一次。后台线程每 60 秒巡一遍，没到时间不会重复请求。\r\n"
-           L"  · 每轮失败隔 10 秒重试，最多 10 次；10 次全失败弹右下角报错卡，\r\n"
-           L"    已有旧数据继续用，不影响月历显示。\r\n"
+           L"  · 下一年的安排一般到 10 月底、11 月才公布，后台线程按年份分开处理：\r\n"
+           L"    当年：本地没有就每 2 小时试一次；已有但超过 60 天，重新下载一次。\r\n"
+           L"    下一年：10 月 1 日之前不请求、不提示；10 月以后才开始查，每 12 小时一次。\r\n"
+           L"  · 只有「今年的数据该有却没有」才弹一次右下角提示，同一天不重复；\r\n"
+           L"    刷新旧数据失败、或下一年还没公布，都完全静默，不会打扰。\r\n"
            L"  · 下载先写 假期数据\\_dl_YYYY.json，文件里能读到 \"date\" 才替换正式文件；\r\n"
            L"    网络断开或当年安排还没公布时不会编造数据。\r\n"
            L"  · 解析每条 date、name、isOffDay：isOffDay=true 画「休」，false 画「班」；\r\n"

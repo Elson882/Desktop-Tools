@@ -1946,11 +1946,11 @@ static void CardShowError(int year)
     CollectPending();
     g_crdMode = 1;
     g_crdPage = 0; g_crdPages = 1; g_crdItem = -1;
-    wcscpy(g_crdTitle, L"假期数据下载失败");
-    _snwprintf(buf, 128, L"%d 年的假期数据 · 连续 10 次都没能取到", year);
+    wcscpy(g_crdTitle, L"今年假期数据还没取到");
+    _snwprintf(buf, 128, L"%d 年的放假安排 · 本地还没有这份数据", year);
     wcscpy(g_crdHead, buf);
-    wcscpy(g_crdLines[0], L"请检查网络连接，稍后会自动再试。");
-    wcscpy(g_crdLines[1], L"已有本地数据会继续使用，不影响显示。");
+    wcscpy(g_crdLines[0], L"联网后会自动重试，取到就补全假期标注。");
+    wcscpy(g_crdLines[1], L"这段时间的「休 / 班」角标可能不完整。");
     g_crdN = 2;
     CardDraw();
 }
@@ -2328,6 +2328,7 @@ static volatile LONG g_holStop = 0;
 static HANDLE g_holThread = NULL;
 static long long g_holLastTry[4] = { 0, 0, 0, 0 };
 static int g_holSeenYear[4] = { 0, 0, 0, 0 };
+static int g_holErrKey[4] = { 0, 0, 0, 0 };   /* 当年数据的报错卡，一天最多弹一次 */
 
 static long long NowSec(void) { return (long long)time(NULL); }
 
@@ -2394,29 +2395,43 @@ static DWORD WINAPI HolThreadProc(LPVOID p)
         for (yy = st.wYear; yy <= st.wYear + 1; yy++) {
             wchar_t path[MAX_PATH];
             long long age, now;
-            int missing, gate;
+            int missing, gate, future, firstTry, tries;
             slot = yy - st.wYear;
             if (slot < 0 || slot > 3) continue;
+            future = (yy > st.wYear);
             _snwprintf(path, MAX_PATH, L"%s\\假期数据\\%d.json", g_root, yy);
             age = FileAgeSec(path);
             missing = (age < 0);
+            /* 下一年的安排一般到 10 月底、11 月才公布：此前既不请求，也不提示，
+               免得每年上半年一直报“下载失败” */
+            if (future && missing && st.wMonth < 10) continue;
             now = NowSec();
-            gate = missing ? 7200 : (60 * 86400);
+            gate = missing ? (future ? 12 * 3600 : 7200) : (60 * 86400);
             if (g_holSeenYear[slot] && g_holLastTry[slot] && (now - g_holLastTry[slot] < gate)) continue;
             if (!missing && age < 60LL * 86400) continue;
+            firstTry = g_holSeenYear[slot] ? 0 : 1;
+            tries = firstTry ? 10 : 3;
             g_holSeenYear[slot] = 1;
             g_holLastTry[slot] = now;
             {
                 int t, ok = 0;
-                for (t = 0; t < 10; t++) {
+                for (t = 0; t < tries; t++) {
                     if (g_holStop) break;
                     if (HolDownload(yy)) { ok = 1; break; }
-                    if (t < 9) { if (HolWait(10)) break; }
+                    if (t < tries - 1) { if (HolWait(firstTry ? 10 : 5)) break; }
                 }
                 if (ok) {
                     if (g_hwnd) PostMessageW(g_hwnd, 0x8101, (WPARAM)yy, 0);
-                } else {
-                    if (g_hwnd) PostMessageW(g_hwnd, 0x8102, (WPARAM)yy, 0);
+                } else if (!future && missing) {
+                    /* 只有“今年该有却没有”才提示；刷新年内旧数据失败不打扰用户 */
+                    SYSTEMTIME nst;
+                    int key;
+                    GetLocalTime(&nst);
+                    key = nst.wYear * 10000 + nst.wMonth * 100 + nst.wDay;
+                    if (g_holErrKey[slot] != key) {
+                        g_holErrKey[slot] = key;
+                        if (g_hwnd) PostMessageW(g_hwnd, 0x8102, (WPARAM)yy, 0);
+                    }
                 }
             }
         }
