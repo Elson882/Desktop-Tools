@@ -17,12 +17,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "桌面组件套件 contributors"
             VALUE "FileDescription",  "桌面组件套件"
-            VALUE "FileVersion",      "1.2.13.0"
+            VALUE "FileVersion",      "1.2.15.0"
             VALUE "InternalName",     "DesktopSuite"
             VALUE "LegalCopyright",   "MIT License"
             VALUE "OriginalFilename", "桌面组件套件.exe"
             VALUE "ProductName",      "桌面组件套件"
-            VALUE "ProductVersion",   "1.2.13.0"
+            VALUE "ProductVersion",   "1.2.15.0"
         END
     END
     BLOCK "VarFileInfo"
